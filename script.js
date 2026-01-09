@@ -224,12 +224,14 @@ function updateDailyForecast(forecast) {
         dailyData[day].temps.push(item.main.temp);
     });
 
-    // Get all days and ensure we start from today
+    // Get all days in order
     const allDays = Object.values(dailyData);
-    const todayIndex = allDays.findIndex(day => new Date(day.dt * 1000).toDateString() === today);
-    const daysToShow = todayIndex >= 0 ? allDays.slice(todayIndex, todayIndex + 7) : allDays.slice(0, 7);
 
-    daysToShow.forEach(day => {
+    console.log('Total days available:', allDays.length);
+    console.log('Days:', allDays.map(d => getDayName(d.dt)));
+
+    // Show all available days
+    allDays.forEach(day => {
         const maxTemp = Math.max(...day.temps);
         const minTemp = Math.min(...day.temps);
 
@@ -247,24 +249,28 @@ function updateDailyForecast(forecast) {
     });
 }
 
-// Update day selector - all 7 days of the week starting from today
+// Update day selector - all days available in forecast
 function updateDaySelector(forecast) {
     daySelector.innerHTML = '';
 
-    const days = {};
+    const days = [];
+    const seenDays = new Set();
+
+    // Get unique days in chronological order
     forecast.list.forEach(item => {
-        const day = new Date(item.dt * 1000).toDateString();
-        if (!days[day]) {
-            days[day] = { dt: item.dt, count: Object.keys(days).length };
+        const dayKey = new Date(item.dt * 1000).toDateString();
+        if (!seenDays.has(dayKey)) {
+            seenDays.add(dayKey);
+            days.push({ dt: item.dt, index: days.length });
         }
     });
 
-    // Get all unique days
-    const allDays = Object.values(days);
+    console.log('Day selector days:', days.map(d => getDayName(d.dt, false)));
 
-    allDays.forEach((day, index) => {
+    // Add all unique days to selector
+    days.forEach((day) => {
         const option = document.createElement('option');
-        option.value = index;
+        option.value = day.index;
         option.textContent = getDayName(day.dt, false);
         daySelector.appendChild(option);
     });
