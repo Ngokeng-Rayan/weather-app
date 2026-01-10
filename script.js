@@ -367,6 +367,30 @@ unitsBtn.addEventListener('click', (e) => {
     unitsMenu.classList.toggle('active');
 });
 
+// Show units menu on hover
+unitsBtn.addEventListener('mouseenter', () => {
+    unitsMenu.classList.add('active');
+});
+
+// Keep menu open when hovering over it
+unitsMenu.addEventListener('mouseenter', () => {
+    unitsMenu.classList.add('active');
+});
+
+// Hide menu when mouse leaves both button and menu
+unitsBtn.addEventListener('mouseleave', (e) => {
+    // Small delay to allow moving to menu
+    setTimeout(() => {
+        if (!unitsMenu.matches(':hover') && !unitsBtn.matches(':hover')) {
+            unitsMenu.classList.remove('active');
+        }
+    }, 100);
+});
+
+unitsMenu.addEventListener('mouseleave', () => {
+    unitsMenu.classList.remove('active');
+});
+
 document.addEventListener('click', (e) => {
     if (!unitsBtn.contains(e.target) && !unitsMenu.contains(e.target)) {
         unitsMenu.classList.remove('active');
