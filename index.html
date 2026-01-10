@@ -66,12 +66,30 @@
             <h1 class="main-title">How's the sky looking today?</h1>
 
             <!-- Search Bar -->
-            <div class="search-bar">
-                <div class="search-input-wrapper">
-                    <img src="assets/images/icon-search.svg" alt="" class="search-icon">
-                    <input type="text" class="search-input" id="searchInput" placeholder="Search for a place...">
+            <div class="search-bar-wrapper">
+                <div class="search-bar">
+                    <div class="search-input-wrapper">
+                        <img src="assets/images/icon-search.svg" alt="" class="search-icon">
+                        <input type="text" class="search-input" id="searchInput" placeholder="Search for a place...">
+                    </div>
+                    <button class="search-btn" id="searchBtn">Search</button>
                 </div>
-                <button class="search-btn" id="searchBtn">Search</button>
+
+                <!-- Search History Dropdown -->
+                <div class="search-history-dropdown hidden" id="searchHistoryDropdown">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+
+                <!-- Search in Progress State -->
+                <div class="search-progress-state hidden" id="searchProgressState">
+                    <img src="assets/images/icon-loading.svg" alt="" class="search-spinner">
+                    <span>Search in progress</span>
+                </div>
+
+                <!-- No Results State -->
+                <div class="no-results-state hidden" id="noResultsState">
+                    <h2>No search result found!</h2>
+                </div>
             </div>
 
             <!-- Weather Grid -->
@@ -130,20 +148,111 @@
             </div>
         </main>
 
-        <!-- Loading State -->
-        <div class="loading-state" id="loadingState">
-            <img src="assets/images/icon-loading.svg" alt="" class="spinner">
-            <p>Loading weather data...</p>
+        <!-- Loading State - Skeleton -->
+        <div class="loading-state" id="loadingState" style="display: block;">
+            <h1 class="main-title">How's the sky looking today?</h1>
+
+            <div class="search-bar-wrapper">
+                <div class="search-bar">
+                    <div class="search-input-wrapper">
+                        <img src="assets/images/icon-search.svg" alt="" class="search-icon">
+                        <input type="text" class="search-input" placeholder="Search for a place..." disabled>
+                    </div>
+                    <button class="search-btn" disabled>Search</button>
+                </div>
+            </div>
+
+            <div class="weather-grid">
+                <div class="left-column">
+                    <!-- Loading Weather Card -->
+                    <div class="current-weather-card skeleton-card">
+                        <div class="skeleton-loading">
+                            <div class="loading-spinner">
+                                <div class="spinner-dot"></div>
+                                <div class="spinner-dot"></div>
+                                <div class="spinner-dot"></div>
+                            </div>
+                            <p>Loading...</p>
+                        </div>
+                    </div>
+
+                    <!-- Loading Metrics -->
+                    <div class="metrics-grid">
+                        <div class="metric-card skeleton-card">
+                            <div class="metric-label">Feels Like</div>
+                            <div class="metric-value">—</div>
+                        </div>
+                        <div class="metric-card skeleton-card">
+                            <div class="metric-label">Humidity</div>
+                            <div class="metric-value">—</div>
+                        </div>
+                        <div class="metric-card skeleton-card">
+                            <div class="metric-label">Wind</div>
+                            <div class="metric-value">—</div>
+                        </div>
+                        <div class="metric-card skeleton-card">
+                            <div class="metric-label">Precipitation</div>
+                            <div class="metric-value">—</div>
+                        </div>
+                    </div>
+
+                    <!-- Loading Daily Forecast -->
+                    <div class="daily-forecast skeleton-card">
+                        <h3 class="section-title">Daily forecast</h3>
+                        <div class="daily-grid">
+                            <div class="daily-item skeleton-item"></div>
+                            <div class="daily-item skeleton-item"></div>
+                            <div class="daily-item skeleton-item"></div>
+                            <div class="daily-item skeleton-item"></div>
+                            <div class="daily-item skeleton-item"></div>
+                            <div class="daily-item skeleton-item"></div>
+                            <div class="daily-item skeleton-item"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading Hourly Forecast -->
+                <div class="hourly-forecast skeleton-card">
+                    <div class="hourly-header">
+                        <h3 class="section-title">Hourly forecast</h3>
+                        <select class="day-selector" disabled>
+                            <option>—</option>
+                        </select>
+                    </div>
+                    <div class="hourly-list">
+                        <div class="hourly-item skeleton-item"></div>
+                        <div class="hourly-item skeleton-item"></div>
+                        <div class="hourly-item skeleton-item"></div>
+                        <div class="hourly-item skeleton-item"></div>
+                        <div class="hourly-item skeleton-item"></div>
+                        <div class="hourly-item skeleton-item"></div>
+                        <div class="hourly-item skeleton-item"></div>
+                        <div class="hourly-item skeleton-item"></div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Error State -->
         <div class="error-state hidden" id="errorState">
-            <img src="assets/images/icon-error.svg" alt="" class="error-icon">
-            <h2>Oops! Something went wrong</h2>
-            <p id="errorMessage">Unable to fetch weather data</p>
+            <div class="error-icon-circle">
+                <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="30" stroke="currentColor" stroke-width="4" />
+                    <line x1="20" y1="20" x2="44" y2="44" stroke="currentColor" stroke-width="4"
+                        stroke-linecap="round" />
+                </svg>
+            </div>
+            <h2>Something went wrong</h2>
+            <p id="errorMessage">We couldn't connect to the server (API error). Please try again in a few moments.</p>
             <button class="retry-btn" id="retryBtn">
-                <img src="assets/images/icon-retry.svg" alt="">
-                Try Again
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                        d="M15 9C15 12.3137 12.3137 15 9 15C5.68629 15 3 12.3137 3 9C3 5.68629 5.68629 3 9 3C11.3869 3 13.4765 4.38285 14.4 6.375"
+                        stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                    <path d="M14 3V6.5H10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                </svg>
+                Retry
             </button>
         </div>
     </div>

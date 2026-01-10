@@ -8,6 +8,62 @@ let currentPrecipUnit = 'in';
 let lastCity = '';
 let lastCoords = null;
 let forecastData = null;
+let searchHistory = [];
+
+// Load search history from localStorage
+function loadSearchHistory() {
+    const saved = localStorage.getItem('weatherSearchHistory');
+    if (saved) {
+        searchHistory = JSON.parse(saved);
+    }
+}
+
+// Save search history to localStorage
+function saveSearchHistory() {
+    localStorage.setItem('weatherSearchHistory', JSON.stringify(searchHistory));
+}
+
+// Add city to search history
+function addToSearchHistory(city) {
+    // Remove if already exists
+    searchHistory = searchHistory.filter(c => c.toLowerCase() !== city.toLowerCase());
+    // Add to beginning
+    searchHistory.unshift(city);
+    // Keep only last 4
+    searchHistory = searchHistory.slice(0, 4);
+    saveSearchHistory();
+}
+
+// Show search history dropdown
+function showSearchHistory() {
+    const dropdown = document.getElementById('searchHistoryDropdown');
+
+    if (searchHistory.length === 0) {
+        dropdown.classList.add('hidden');
+        return;
+    }
+
+    dropdown.innerHTML = '';
+    searchHistory.forEach(city => {
+        const item = document.createElement('div');
+        item.className = 'search-history-item';
+        item.textContent = city;
+        item.addEventListener('click', () => {
+            searchInput.value = city;
+            dropdown.classList.add('hidden');
+            fetchWeather(city);
+        });
+        dropdown.appendChild(item);
+    });
+
+    dropdown.classList.remove('hidden');
+}
+
+// Hide search history dropdown
+function hideSearchHistory() {
+    const dropdown = document.getElementById('searchHistoryDropdown');
+    dropdown.classList.add('hidden');
+}
 
 // DOM Elements
 const searchInput = document.getElementById('searchInput');
@@ -17,6 +73,8 @@ const unitsMenu = document.getElementById('unitsMenu');
 const mainContent = document.getElementById('mainContent');
 const loadingState = document.getElementById('loadingState');
 const errorState = document.getElementById('errorState');
+const noResultsState = document.getElementById('noResultsState');
+const searchProgressState = document.getElementById('searchProgressState');
 const retryBtn = document.getElementById('retryBtn');
 const daySelector = document.getElementById('daySelector');
 
@@ -70,16 +128,35 @@ function getDayName(timestamp, short = true) {
 
 // Show/hide states
 function showState(state) {
-    loadingState.style.display = 'none';
-    errorState.classList.add('hidden');
-    mainContent.style.display = 'none';
+    const loadingStateEl = document.getElementById('loadingState');
+    const errorStateEl = document.getElementById('errorState');
+    const noResultsStateEl = document.getElementById('noResultsState');
+    const searchProgressStateEl = document.getElementById('searchProgressState');
+    const mainContentEl = document.getElementById('mainContent');
+
+    // Hide all states first
+    loadingStateEl.style.display = 'none';
+    errorStateEl.classList.add('hidden');
+    noResultsStateEl.classList.add('hidden');
+    searchProgressStateEl.classList.add('hidden');
 
     if (state === 'loading') {
-        loadingState.style.display = 'block';
+        loadingStateEl.style.display = 'flex';
+        mainContentEl.style.display = 'none';
+    } else if (state === 'search-progress') {
+        // Show search progress tooltip, keep content visible
+        searchProgressStateEl.classList.remove('hidden');
     } else if (state === 'error') {
-        errorState.classList.remove('hidden');
+        errorStateEl.classList.remove('hidden');
+        mainContentEl.style.display = 'none';
+    } else if (state === 'no-results') {
+        // Show no results message
+        noResultsStateEl.classList.remove('hidden');
     } else if (state === 'content') {
-        mainContent.style.display = 'flex';
+        mainContentEl.style.display = 'flex';
+        // Show the weather grid
+        const weatherGrid = document.querySelector('.weather-grid');
+        if (weatherGrid) weatherGrid.style.display = 'grid';
     }
 }
 
@@ -138,12 +215,16 @@ async function fetchWeatherByCoords(lat, lon) {
 // Fetch weather by city name
 async function fetchWeather(city) {
     try {
-        showState('loading');
+        showState('search-progress');
 
         const weatherRes = await fetch(`${BASE_WEATHER}?q=${encodeURIComponent(city)}&units=${currentUnit}&appid=${API_KEY}`);
 
         if (!weatherRes.ok) {
-            throw new Error(weatherRes.status === 404 ? 'City not found' : 'Failed to fetch weather');
+            if (weatherRes.status === 404) {
+                showState('no-results');
+                return;
+            }
+            throw new Error('Failed to fetch weather');
         }
 
         const weather = await weatherRes.json();
@@ -153,6 +234,10 @@ async function fetchWeather(city) {
         forecastData = forecast;
         lastCity = city;
         lastCoords = { lat: weather.coord.lat, lon: weather.coord.lon };
+
+        // Add to search history
+        addToSearchHistory(city);
+
         updateUI(weather, forecast);
         showState('content');
 
@@ -341,13 +426,32 @@ daySelector.addEventListener('change', (e) => {
 // Search functionality
 searchBtn.addEventListener('click', () => {
     const city = searchInput.value.trim();
-    if (city) fetchWeather(city);
+    if (city) {
+        hideSearchHistory();
+        fetchWeather(city);
+    }
 });
 
 searchInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') {
         const city = searchInput.value.trim();
-        if (city) fetchWeather(city);
+        if (city) {
+            hideSearchHistory();
+            fetchWeather(city);
+        }
+    }
+});
+
+// Show search history on focus
+searchInput.addEventListener('focus', () => {
+    showSearchHistory();
+});
+
+// Hide search history when clicking outside
+document.addEventListener('click', (e) => {
+    const searchWrapper = document.querySelector('.search-bar-wrapper');
+    if (searchWrapper && !searchWrapper.contains(e.target)) {
+        hideSearchHistory();
     }
 });
 
@@ -381,4 +485,5 @@ function initializeApp() {
 }
 
 // Start the app
+loadSearchHistory();
 initializeApp();
